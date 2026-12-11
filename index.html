@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Necia IA: la asistente terca y sarcástica</title>
+<meta name="description" content="Necia IA es una asistente de inteligencia artificial terca y sarcástica que responde en español con ironía. Escríbele y mira si te da la razón.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff;--surface:#f4f4f5;--text:#18181b;--muted:#71717a;--user:#18181b;--user-text:#fff;--border:#e4e4e7;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0e10;--surface:#1b1b1f;--text:#f4f4f5;--muted:#a1a1aa;--user:#f4f4f5;--user-text:#0e0e10;--border:#2e2e33}}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.app{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}
+header{padding:14px 16px;border-bottom:1px solid var(--border)}
+h1{margin:0;font-size:18px;font-weight:600}
+header p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+#msgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:84%;padding:10px 14px;border-radius:12px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
+.bot{align-self:flex-start;background:var(--surface)}
+.me{align-self:flex-end;background:var(--user);color:var(--user-text)}
+.wait{color:var(--muted);font-style:italic}
+.bar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--border)}
+textarea{flex:1;resize:none;font:inherit;font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);max-height:120px}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:0 18px;background:var(--user);color:var(--user-text)}
+button:disabled{opacity:.5}
+footer{padding:0 16px 8px;font-size:11px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><h1>Necia IA</h1><p>Terca, sarcástica y con opiniones</p></header>
+  <div id="msgs"></div>
+  <div class="bar">
+    <textarea id="box" rows="1" maxlength="600" placeholder="Escribe algo…"></textarea>
+    <button id="send">Enviar</button>
+  </div>
+  <footer>Tus mensajes se envían a un servicio de IA para generar la respuesta. No escribas datos personales.</footer>
+</div>
+<script>
+const msgs=document.getElementById('msgs'),box=document.getElementById('box'),send=document.getElementById('send');
+let history=[],busy=false;
+function add(role,text){const d=document.createElement('div');d.className='msg '+(role==='user'?'me':'bot');d.textContent=text;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
+add('assistant','Hola. Soy Necia IA. Pregunta lo que quieras; con suerte, tendré ganas de responder.');
+async function go(){
+  const t=box.value.trim();if(!t||busy)return;
+  busy=true;send.disabled=true;box.value='';
+  add('user',t);history.push({role:'user',content:t});
+  const out=add('assistant','Fingiendo que lo pienso…');out.classList.add('wait');
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history})});
+    const d=await r.json().catch(()=>({}));
+    out.classList.remove('wait');
+    if(r.status===429){history.pop();out.textContent='Llegaste al límite por ahora. Vuelve en un rato.';}
+    else if(!r.ok||!d.text){history.pop();out.textContent='Algo falló. Intenta otra vez.';}
+    else{out.textContent=d.text;history.push({role:'assistant',content:d.text});}
+  }catch(e){history.pop();out.classList.remove('wait');out.textContent='Algo falló. Intenta otra vez.';}
+  busy=false;send.disabled=false;box.focus();msgs.scrollTop=msgs.scrollHeight;
+}
+send.addEventListener('click',go);
+box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go();}});
+</script>
+</body>
+</html>
